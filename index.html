@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Car Data Search</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#111a2e;
+      --muted:#8ea0c7;
+      --text:#e7eeff;
+      --border:rgba(255,255,255,.10);
+      --accent:#6aa6ff;
+      --danger:#ff6a6a;
+      --ok:#4ade80;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --pad: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(106,166,255,.20), transparent 60%),
+                  radial-gradient(900px 500px at 90% 20%, rgba(74,222,128,.12), transparent 60%),
+                  var(--bg);
+      min-height:100vh;
+    }
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:24px 14px 40px;
+    }
+    header{
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-bottom:16px;
+    }
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.35;
+      max-width:70ch;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .searchbar{
+      padding:16px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .searchbar label{
+      font-size:13px;
+      color:var(--muted);
+      flex: 1 1 100%;
+    }
+    .inputRow{
+      display:flex;
+      width:100%;
+      gap:10px;
+      align-items:stretch;
+      flex-wrap:wrap;
+    }
+    input[type="text"]{
+      flex: 1 1 240px;
+      min-width: 180px;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:rgba(0,0,0,.20);
+      color:var(--text);
+      outline:none;
+      font-size:15px;
+    }
+    input[type="text"]::placeholder{color:rgba(231,238,255,.45)}
+    button{
+      flex: 0 0 auto;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(106,166,255,.35);
+      background: rgba(106,166,255,.18);
+      color:var(--text);
+      font-weight:600;
+      cursor:pointer;
+      font-size:15px;
+    }
+    button:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+    }
+    .row2{
+      display:flex;
+      gap:10px;
+      width:100%;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-top:8px;
+    }
+    .status{
+      font-size:13px;
+      color:var(--muted);
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(0,0,0,.16);
+      color:var(--muted);
+      font-size:12px;
+    }
+    .pill strong{color:var(--text); font-weight:700}
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .error{
+      color:var(--danger);
+    }
+
+    .results{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:14px;
+    }
+    .section{
+      padding:0;
+    }
+    .sectionHeader{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .sectionHeader h2{
+      margin:0;
+      font-size:15px;
+      letter-spacing:.2px;
+    }
+    .meta{
+      font-size:12px;
+      color:var(--muted);
+      font-family:var(--mono);
+    }
+    .tableWrap{
+      overflow:auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width: 520px;
+    }
+    th, td{
+      padding:10px 12px;
+      border-bottom:1px solid var(--border);
+      vertical-align:top;
+      text-align:left;
+      font-size:13px;
+      line-height:1.35;
+      white-space:normal;
+      word-break:break-word;
+    }
+    th{
+      color:var(--muted);
+      font-weight:600;
+      position:sticky;
+      top:0;
+      background: rgba(17,26,46,.92);
+      backdrop-filter: blur(6px);
+    }
+    tr:hover td{
+      background: rgba(255,255,255,.03);
+    }
+    .kvTable{
+      min-width: 520px;
+    }
+    .keyCell{
+      width: 38%;
+      color: rgba(231,238,255,.88);
+      font-weight:600;
+    }
+    .valCell{
+      width: 62%;
+      color: rgba(231,238,255,.90);
+      font-family: var(--sans);
+    }
+    .mono{font-family:var(--mono)}
+    .footer{
+      margin-top:18px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 640px){
+      .wrap{padding:18px 12px 32px}
+      h1{font-size:18px}
+      .sub{font-size:12px}
+      button{width:100%}
+      input[type="text"]{width:100%}
+      table{min-width: 560px;} /* allow horizontal scroll inside card */
+      .keyCell{width: 44%}
+      .valCell{width: 56%}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Car Data Search</h1>
+        <p class="sub">
+          Enter a plate number / VIN / identifier, then search. Results are split into sections and rendered as separate tables.
+        </p>
+      </div>
+      <div class="pill" id="apiPill" title="Configured API endpoint">
+        API: <strong class="mono" id="apiUrlText">not set</strong>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="searchbar">
+        <label for="q">Search query</label>
+        <div class="inputRow">
+          <input id="q" type="text" placeholder="e.g. LT1958" autocomplete="off" />
+          <button id="btn">Search</button>
+        </div>
+        <div class="row2">
+          <div class="status" id="status">Ready.</div>
+          <div class="hint">Tip: press Enter to search.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <div class="footer">
+      Notes: This page expects the API to return JSON similar to your example, where each top-level key is a section.
+      Nested sections that look like row maps (e.g. "0": {...}) are rendered as multi-column tables automatically.
+    </div>
+  </div>
+
+  <script>
+    // 1) Set your Cloudflare Worker API endpoint here:
+    // Example patterns you might use:
+    //   const API_URL = "https://your-worker.your-domain.workers.dev";
+    //   const API_URL = "https://your-worker.your-domain.workers.dev/api/car";
+    const API_URL = "https://yellow-sunset-d53d.eduardsosh.workers.dev/car";
+    const QUERY_PARAM = "rn";
+
+    // Optional: if your Worker requires a header (API key), add it here.
+    // DO NOT hardcode secrets in a public frontend unless you accept that risk.
+    const EXTRA_HEADERS = {
+      // "Authorization": "Bearer <token>"
+    };
+
+    const els = {
+      q: document.getElementById("q"),
+      btn: document.getElementById("btn"),
+      status: document.getElementById("status"),
+      results: document.getElementById("results"),
+      apiUrlText: document.getElementById("apiUrlText"),
+    };
+
+    els.apiUrlText.textContent = API_URL;
+
+    function setStatus(text, kind) {
+      els.status.textContent = text;
+      els.status.classList.toggle("error", kind === "error");
+    }
+
+    function isPlainObject(v) {
+      return v && typeof v === "object" && !Array.isArray(v);
+    }
+
+    function normalizeSectionTitle(key) {
+      // Make keys like "Nobraukuma_vēsture_LV" nicer without losing meaning
+      return String(key).replaceAll("_", " ");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderKeyValueTable(obj) {
+      const rows = Object.entries(obj).map(([k, v]) => {
+        const val = isPlainObject(v) || Array.isArray(v) ? `<span class="mono">${escapeHtml(JSON.stringify(v))}</span>` : escapeHtml(v);
+        return `<tr><td class="keyCell">${escapeHtml(k)}</td><td class="valCell">${val}</td></tr>`;
+      }).join("");
+
+      return `
+        <div class="tableWrap">
+          <table class="kvTable">
+            <thead>
+              <tr><th>Field</th><th>Value</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderRowTable(rowMap) {
+      // rowMap could be { "0": {a:1,b:2}, "1": {...} }
+      const keys = Object.keys(rowMap);
+      const rowObjs = keys.map(k => rowMap[k]).filter(isPlainObject);
+
+      // Collect columns from all rows (union)
+      const colSet = new Set();
+      for (const r of rowObjs) Object.keys(r).forEach(c => colSet.add(c));
+      const cols = Array.from(colSet);
+
+      // If no object rows, fallback:
+      if (cols.length === 0) return renderKeyValueTable(rowMap);
+
+      const thead = cols.map(c => `<th>${escapeHtml(c)}</th>`).join("");
+      const tbody = keys.map(idx => {
+        const r = rowMap[idx];
+        if (!isPlainObject(r)) {
+          // Non-object row: show as single cell
+          return `<tr><td colspan="${cols.length}"><span class="mono">${escapeHtml(idx)}:</span> ${escapeHtml(r)}</td></tr>`;
+        }
+        const tds = cols.map(c => {
+          const v = r[c];
+          const cell = isPlainObject(v) || Array.isArray(v)
+            ? `<span class="mono">${escapeHtml(JSON.stringify(v))}</span>`
+            : (v === undefined ? "" : escapeHtml(v));
+          return `<td>${cell}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+
+      return `
+        <div class="tableWrap">
+          <table>
+            <thead><tr>${thead}</tr></thead>
+            <tbody>${tbody}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function looksLikeRowMap(obj) {
+      // Heuristic: keys are "0","1","2"... or numeric strings, values are objects
+      if (!isPlainObject(obj)) return false;
+      const ks = Object.keys(obj);
+      if (ks.length === 0) return false;
+
+      let numericKeyCount = 0;
+      let objectValCount = 0;
+
+      for (const k of ks) {
+        if (/^\d+$/.test(k)) numericKeyCount++;
+        if (isPlainObject(obj[k])) objectValCount++;
+      }
+
+      return numericKeyCount === ks.length && objectValCount > 0;
+    }
+
+    function renderSection(sectionKey, sectionVal) {
+      const title = normalizeSectionTitle(sectionKey);
+
+      let bodyHtml = "";
+      let meta = "";
+
+      if (Array.isArray(sectionVal)) {
+        meta = `array (${sectionVal.length})`;
+        // Render array as rows if objects, else as KV of index->value
+        if (sectionVal.every(isPlainObject)) {
+          const rowMap = Object.fromEntries(sectionVal.map((v, i) => [String(i), v]));
+          bodyHtml = renderRowTable(rowMap);
+        } else {
+          const kv = Object.fromEntries(sectionVal.map((v, i) => [String(i), v]));
+          bodyHtml = renderKeyValueTable(kv);
+        }
+      } else if (looksLikeRowMap(sectionVal)) {
+        const n = Object.keys(sectionVal).length;
+        meta = `rows (${n})`;
+        bodyHtml = renderRowTable(sectionVal);
+      } else if (isPlainObject(sectionVal)) {
+        const n = Object.keys(sectionVal).length;
+        meta = `fields (${n})`;
+        bodyHtml = renderKeyValueTable(sectionVal);
+      } else {
+        meta = `value`;
+        bodyHtml = `<div style="padding:14px 16px"><span class="mono">${escapeHtml(JSON.stringify(sectionVal))}</span></div>`;
+      }
+
+      const el = document.createElement("div");
+      el.className = "card section";
+      el.innerHTML = `
+        <div class="sectionHeader">
+          <h2>${escapeHtml(title)}</h2>
+          <div class="meta">${escapeHtml(meta)}</div>
+        </div>
+        ${bodyHtml}
+      `;
+      return el;
+    }
+
+    function clearResults() {
+      els.results.innerHTML = "";
+    }
+
+    function renderAll(data) {
+      clearResults();
+
+      if (!isPlainObject(data)) {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="sectionHeader">
+            <h2>Response</h2>
+            <div class="meta">non-object</div>
+          </div>
+          <div style="padding:14px 16px"><span class="mono">${escapeHtml(JSON.stringify(data, null, 2))}</span></div>
+        `;
+        els.results.appendChild(el);
+        return;
+      }
+
+      const entries = Object.entries(data)
+        .filter(([k]) => k !== "_debug"); // keep debug out of main UI; still could show separately if you want
+
+      if (entries.length === 0) {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="sectionHeader">
+            <h2>No data</h2>
+            <div class="meta">empty</div>
+          </div>
+          <div style="padding:14px 16px">Nothing to display.</div>
+        `;
+        els.results.appendChild(el);
+        return;
+      }
+
+      // Optional: show debug section at the end if present
+      for (const [k, v] of entries) {
+        els.results.appendChild(renderSection(k, v));
+      }
+
+      if (data._debug) {
+        const dbg = document.createElement("div");
+        dbg.className = "card section";
+        dbg.innerHTML = `
+          <div class="sectionHeader">
+            <h2>Debug</h2>
+            <div class="meta">_debug</div>
+          </div>
+          ${renderKeyValueTable(data._debug)}
+        `;
+        els.results.appendChild(dbg);
+      }
+    }
+
+    async function doSearch() {
+        const query = els.q.value.trim();
+        if (!query) {
+          setStatus("Please enter a search query.", "error");
+          return;
+        }
+
+        setStatus("Searching...", "");
+        els.btn.disabled = true;
+
+        try {
+          const url = new URL(API_URL);
+          url.searchParams.set(QUERY_PARAM, query);
+
+          const res = await fetch(url.toString(), {
+            method: "GET",
+            headers: { "Accept": "application/json", ...EXTRA_HEADERS }
+          });
+
+          if (!res.ok) {
+            setStatus(`Error: ${res.status} ${res.statusText}`, "error");
+            return;
+          }
+
+          const data = await res.json();
+          if (data.error) {
+            setStatus(`Error: ${data.error}`, "error");
+          } else {
+            setStatus(`Found data with ${Object.keys(data).length} sections.`, "");
+          }
+          renderAll(data);
+        } catch (err) {
+          setStatus(`Fetch error: ${err.message}`, "error");
+          console.error(err);
+        } finally {
+          els.btn.disabled = false;
+        }
+    }
+
+    
+
+    els.btn.addEventListener("click", doSearch);
+    els.q.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doSearch();
+    });
+
+    // Demo: if you want to prefill with sample plate for quick testing
+    // els.q.value = "LT1958";
+  </script>
+</body>
+</html>
