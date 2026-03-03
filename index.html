@@ -271,6 +271,16 @@
       </div>
     </div>
 
+    <!-- Recent searches card -->
+    <div class="card" id="recentCard">
+      <div class="sectionHeader">
+        <h2>Recent searches</h2>
+      </div>
+      <div style="padding:14px 16px">
+        <ul id="recentList" style="margin:0;padding-left:20px;color:var(--text);"></ul>
+      </div>
+    </div>
+
     <div class="results" id="results"></div>
 
     <div class="footer">
@@ -299,6 +309,7 @@
       status: document.getElementById("status"),
       results: document.getElementById("results"),
       apiUrlText: document.getElementById("apiUrlText"),
+      recentList: document.getElementById("recentList"),
     };
 
     els.apiUrlText.textContent = API_URL;
@@ -535,6 +546,8 @@
           console.error(err);
         } finally {
           els.btn.disabled = false;
+          // refresh recent list after each search
+          fetchRecentAndRender();
         }
     }
 
@@ -544,6 +557,46 @@
     els.q.addEventListener("keydown", (e) => {
       if (e.key === "Enter") doSearch();
     });
+
+    // fetch and show recent searches; callable independently
+    async function fetchRecentAndRender() {
+      try {
+        const apiUrlObj = new URL(API_URL);
+        // keep same origin and any base path, replace last segment with "recent"
+        const basePath = apiUrlObj.pathname.replace(/\/[^/]*$/, ""); // strip final segment (e.g. "/car")
+        apiUrlObj.pathname = (basePath.endsWith("/") ? basePath.slice(0,-1) : basePath) + "/recent";
+        const url = apiUrlObj.toString();
+        const res = await fetch(url, { headers: { Accept: "application/json", ...EXTRA_HEADERS } });
+        if (!res.ok) return;
+        const arr = await res.json();
+        renderRecent(arr);
+      } catch (e) {
+        console.error("recent fetch error", e);
+      }
+    }
+
+    function renderRecent(list) {
+      const ul = els.recentList;
+      if (!ul) return;
+      ul.innerHTML = "";
+      if (!Array.isArray(list) || list.length === 0) {
+        ul.innerHTML = `<li class="muted">(no recent searches)</li>`;
+        return;
+      }
+      list.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item.number_plate;
+        li.style.cursor = "pointer";
+        li.addEventListener("click", () => {
+          els.q.value = item.number_plate;
+          doSearch();
+        });
+        ul.appendChild(li);
+      });
+    }
+
+    // initial load of recent items
+    fetchRecentAndRender();
 
     // Demo: if you want to prefill with sample plate for quick testing
     // els.q.value = "LT1958";
