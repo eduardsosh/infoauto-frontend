@@ -229,6 +229,14 @@
       font-size:12px;
       line-height:1.4;
     }
+    
+    /* Recent card hidden by default, shown only when results are empty */
+    #recentCard{
+      display:block;
+    }
+    #recentCard.hidden{
+      display:none;
+    }
 
     /* Mobile tweaks */
     @media (max-width: 640px){
@@ -277,7 +285,17 @@
         <h2>Recent searches</h2>
       </div>
       <div style="padding:14px 16px">
-        <ul id="recentList" style="margin:0;padding-left:20px;color:var(--text);"></ul>
+        <div class="tableWrap">
+          <table id="recentTable">
+            <thead>
+              <tr>
+                <th>Number Plate</th>
+                <th>Search Time</th>
+              </tr>
+            </thead>
+            <tbody id="recentList"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -455,10 +473,12 @@
 
     function clearResults() {
       els.results.innerHTML = "";
+      showRecent();
     }
 
     function renderAll(data) {
       clearResults();
+      hideRecent();
 
       if (!isPlainObject(data)) {
         const el = document.createElement("div");
@@ -575,24 +595,76 @@
       }
     }
 
+    function formatLatvianDateTime(dateString) {
+      // Ensure the dateString is treated as UTC by appending Z if not already present
+      let isoString = dateString;
+      if (!isoString.includes('Z') && !isoString.includes('+') && !isoString.includes('-00:')) {
+        // Replace space with T for ISO format and append Z for UTC
+        isoString = isoString.replace(' ', 'T') + 'Z';
+      }
+      const date = new Date(isoString);
+      
+      const formatter = new Intl.DateTimeFormat('lv-LV', {
+        timeZone: 'Europe/Riga',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      
+      const parts = formatter.formatToParts(date);
+      const partMap = {};
+      parts.forEach(part => {
+        partMap[part.type] = part.value;
+      });
+      
+      return `${partMap.hour}:${partMap.minute} ${partMap.day}.${partMap.month}.${partMap.year}`;
+    }
+
     function renderRecent(list) {
-      const ul = els.recentList;
-      if (!ul) return;
-      ul.innerHTML = "";
+      const tbody = els.recentList;
+      tbody.innerHTML = "";
       if (!Array.isArray(list) || list.length === 0) {
-        ul.innerHTML = `<li class="muted">(no recent searches)</li>`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="2" style="text-align:center;color:var(--muted);">(no recent searches)</td>`;
+        tbody.appendChild(tr);
         return;
       }
       list.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = item.number_plate;
-        li.style.cursor = "pointer";
-        li.addEventListener("click", () => {
+        const tr = document.createElement("tr");
+        const dateStr = item.datetime ? formatLatvianDateTime(item.datetime) : "";
+        const plateCell = document.createElement("td");
+        plateCell.textContent = item.number_plate;
+        plateCell.style.cursor = "pointer";
+        plateCell.style.color = "var(--accent)";
+        plateCell.addEventListener("click", () => {
           els.q.value = item.number_plate;
           doSearch();
         });
-        ul.appendChild(li);
+        plateCell.addEventListener("mouseenter", () => {
+          plateCell.style.textDecoration = "underline";
+        });
+        plateCell.addEventListener("mouseleave", () => {
+          plateCell.style.textDecoration = "none";
+        });
+        const dateCell = document.createElement("td");
+        dateCell.textContent = dateStr;
+        tr.appendChild(plateCell);
+        tr.appendChild(dateCell);
+        tbody.appendChild(tr);
       });
+    }
+
+    function showRecent() {
+      const card = document.getElementById("recentCard");
+      if (card) card.classList.remove("hidden");
+    }
+
+    function hideRecent() {
+      const card = document.getElementById("recentCard");
+      if (card) card.classList.add("hidden");
     }
 
     // initial load of recent items
