@@ -60,18 +60,26 @@
     }
 
     .search-form .form-control {
-      border: 2px solid var(--infoauto-green);
+      border: 1px solid var(--infoauto-border);
       border-radius: 4px;
       font-size: 1.2rem;
-      min-height: 48px;
-      text-align: center;
+      min-height: 52px;
+      text-align: left;
       background: #fff;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06);
+    }
+
+    .search-form .form-control:focus {
+      border-color: var(--infoauto-green);
+      box-shadow: 0 0 0 .2rem rgba(25, 135, 84, .2);
     }
 
     .search-form .btn {
       align-self: center;
-      min-width: 130px;
-      font-weight: 500;
+      min-width: 160px;
+      min-height: 48px;
+      font-size: 1.1rem;
+      font-weight: 600;
     }
 
     .search-form .btn:hover,
@@ -352,8 +360,8 @@
         <h1 class="brand-heading">Infoauto</h1>
         <div class="search-form">
           <label for="q" class="visually-hidden">Search query</label>
-          <input id="q" class="form-control" type="text" placeholder="Search" autocomplete="off" />
-          <button id="btn" class="btn btn-outline-success" type="button">Meklēt!</button>
+          <input id="q" class="form-control" type="text" placeholder="Ievadiet numura zīmi…" autocomplete="off" />
+          <button id="btn" class="btn btn-success" type="button">🔍 Meklēt!</button>
         </div>
         <div class="status-line" id="status">Ready.</div>
       </section>
